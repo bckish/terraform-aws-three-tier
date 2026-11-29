@@ -47,3 +47,28 @@ run "private_frontend_cdn" {
     error_message = "Static delivery must be read-only and allow no-cache HTML."
   }
 }
+
+run "database_disabled_by_default" {
+  command = plan
+  assert {
+    condition     = output.managed_database_controls == null
+    error_message = "Managed databases must be opt-in."
+  }
+}
+
+run "private_managed_mysql" {
+  command = plan
+  variables { enable_managed_database = true }
+  assert {
+    condition     = output.managed_database_controls.private && output.managed_database_controls.encrypted && output.managed_database_controls.managed_credentials && output.managed_database_controls.multi_az
+    error_message = "Require private, encrypted, multi-AZ database and managed credentials."
+  }
+  assert {
+    condition     = output.managed_database_controls.retention == 7 && output.managed_database_controls.deletion_protection && output.managed_database_controls.tls_parameter == "1"
+    error_message = "Require retention, deletion protection and TLS."
+  }
+  assert {
+    condition     = toset(output.managed_database_controls.ingress_cidrs) == toset([for name, subnet in output.subnets : subnet.cidr if startswith(name, "app-")])
+    error_message = "Only the application tier may reach MySQL."
+  }
+}

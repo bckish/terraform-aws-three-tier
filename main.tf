@@ -60,6 +60,22 @@ module "frontend_cdn" {
 
 output "frontend_cdn_controls" { value = var.enable_frontend_cdn ? module.frontend_cdn[0].controls : null }
 
+variable "enable_managed_database" {
+  type    = bool
+  default = false
+}
+
+module "managed_database" {
+  count            = var.enable_managed_database ? 1 : 0
+  source           = "./modules/managed-database"
+  name             = "${var.project}-${var.environment}"
+  vpc_id           = module.foundation.vpc_id
+  data_subnet_ids  = module.foundation.data_subnet_ids
+  app_subnet_cidrs = module.foundation.app_subnet_cidrs
+}
+
+output "managed_database_controls" { value = var.enable_managed_database ? module.managed_database[0].controls : null }
+
 output "subnets" { value = module.foundation.subnets }
 output "storage_public_access_blocked" { value = module.foundation.storage_public_access_blocked }
 output "registry_tag_mutability" { value = module.foundation.registry_tag_mutability }

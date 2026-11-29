@@ -67,3 +67,6 @@ output "subnets" { value = { for name, subnet in aws_subnet.tier : name => { cid
 output "storage_public_access_blocked" { value = aws_s3_bucket_public_access_block.artifacts.block_public_acls && aws_s3_bucket_public_access_block.artifacts.block_public_policy && aws_s3_bucket_public_access_block.artifacts.ignore_public_acls && aws_s3_bucket_public_access_block.artifacts.restrict_public_buckets }
 output "registry_tag_mutability" { value = aws_ecr_repository.images.image_tag_mutability }
 output "tags" { value = local.tags }
+output "vpc_id" { value = aws_vpc.this.id }
+output "data_subnet_ids" { value = [for name, subnet in aws_subnet.tier : subnet.id if local.subnets[name].tier == "data"] }
+output "app_subnet_cidrs" { value = [for name, subnet in aws_subnet.tier : subnet.cidr_block if local.subnets[name].tier == "app"] }
