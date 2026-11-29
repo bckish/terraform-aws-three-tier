@@ -26,3 +26,24 @@ run "reject_invalid_environment" {
   variables { environment = "other" }
   expect_failures = [var.environment]
 }
+
+run "cdn_disabled_by_default" {
+  command = plan
+  assert {
+    condition     = output.frontend_cdn_controls == null
+    error_message = "The optional CDN must not be enabled by default."
+  }
+}
+
+run "private_frontend_cdn" {
+  command = plan
+  variables { enable_frontend_cdn = true }
+  assert {
+    condition     = output.frontend_cdn_controls.public_access_blocked && output.frontend_cdn_controls.signing == "always" && output.frontend_cdn_controls.viewer_protocol == "redirect-to-https"
+    error_message = "Require private S3, signed origin access and HTTPS."
+  }
+  assert {
+    condition     = output.frontend_cdn_controls.methods == toset(["GET", "HEAD"]) && output.frontend_cdn_controls.minimum_ttl == 0 && output.frontend_cdn_controls.default_ttl == 0
+    error_message = "Static delivery must be read-only and allow no-cache HTML."
+  }
+}

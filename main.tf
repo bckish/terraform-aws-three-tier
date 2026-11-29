@@ -47,6 +47,19 @@ module "foundation" {
   zones       = var.availability_zones
 }
 
+variable "enable_frontend_cdn" {
+  type    = bool
+  default = false
+}
+
+module "frontend_cdn" {
+  count  = var.enable_frontend_cdn ? 1 : 0
+  source = "./modules/frontend-cdn"
+  name   = "${var.project}-${var.environment}"
+}
+
+output "frontend_cdn_controls" { value = var.enable_frontend_cdn ? module.frontend_cdn[0].controls : null }
+
 output "subnets" { value = module.foundation.subnets }
 output "storage_public_access_blocked" { value = module.foundation.storage_public_access_blocked }
 output "registry_tag_mutability" { value = module.foundation.registry_tag_mutability }
