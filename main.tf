@@ -76,6 +76,40 @@ module "managed_database" {
 
 output "managed_database_controls" { value = var.enable_managed_database ? module.managed_database[0].controls : null }
 
+variable "enable_managed_valkey" {
+  type    = bool
+  default = false
+}
+
+variable "enable_managed_msk" {
+  type    = bool
+  default = false
+}
+
+module "managed_valkey" {
+  count            = var.enable_managed_valkey ? 1 : 0
+  source           = "./modules/managed-valkey"
+  name             = "${var.project}-${var.environment}"
+  vpc_id           = module.foundation.vpc_id
+  data_subnet_ids  = module.foundation.data_subnet_ids
+  app_subnet_cidrs = module.foundation.app_subnet_cidrs
+}
+
+module "managed_msk" {
+  count            = var.enable_managed_msk ? 1 : 0
+  source           = "./modules/managed-msk"
+  name             = "${var.project}-${var.environment}"
+  vpc_id           = module.foundation.vpc_id
+  data_subnet_ids  = module.foundation.data_subnet_ids
+  app_subnet_cidrs = module.foundation.app_subnet_cidrs
+}
+
+output "managed_valkey_controls" {
+  value     = var.enable_managed_valkey ? module.managed_valkey[0].controls : null
+  sensitive = true
+}
+output "managed_msk_controls" { value = var.enable_managed_msk ? module.managed_msk[0].controls : null }
+
 output "subnets" { value = module.foundation.subnets }
 output "storage_public_access_blocked" { value = module.foundation.storage_public_access_blocked }
 output "registry_tag_mutability" { value = module.foundation.registry_tag_mutability }

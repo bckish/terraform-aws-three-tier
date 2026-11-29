@@ -72,3 +72,37 @@ run "private_managed_mysql" {
     error_message = "Only the application tier may reach MySQL."
   }
 }
+
+run "event_services_default_off" {
+  command = plan
+  assert {
+    condition     = output.managed_valkey_controls == null && output.managed_msk_controls == null
+    error_message = "The managed cache and streaming services must be opt-in."
+  }
+}
+
+run "private_managed_valkey" {
+  command = plan
+  variables { enable_managed_valkey = true }
+  assert {
+    condition     = output.managed_valkey_controls.encrypted && output.managed_valkey_controls.tls && output.managed_valkey_controls.iam && output.managed_valkey_controls.multi_az
+    error_message = "Valkey must require encryption, IAM authentication and failover."
+  }
+  assert {
+    condition     = toset(output.managed_valkey_controls.ingress_cidrs) == toset([for name, subnet in output.subnets : subnet.cidr if startswith(name, "app-")]) && output.managed_valkey_controls.ingress_ports[0] == 6379 && startswith(output.managed_valkey_controls.cache_acl, "on ~checkout:* -@all")
+    error_message = "Valkey access must be restricted to app CIDRs, TLS port and checkout keys."
+  }
+}
+
+run "private_managed_msk" {
+  command = plan
+  variables { enable_managed_msk = true }
+  assert {
+    condition     = output.managed_msk_controls.private && output.managed_msk_controls.tls && output.managed_msk_controls.iam && output.managed_msk_controls.brokers == 2
+    error_message = "Require private TLS IAM brokers across two zones."
+  }
+  assert {
+    condition     = toset(output.managed_msk_controls.ingress_cidrs) == toset([for name, subnet in output.subnets : subnet.cidr if startswith(name, "app-")]) && output.managed_msk_controls.ingress_ports[0] == 9098
+    error_message = "Only application tier IAM/TLS port access is permitted."
+  }
+}
