@@ -38,3 +38,9 @@ The `enable_managed_database` variable defaults to `false`. When enabled, the se
 Verified 29 November 2026: Terraform formatting, validation and all seven mocked plan tests passed, including the five existing tests and new default-off/private database checks. AWS service availability, actual RDS connectivity, TLS sessions, failover and regional instance support were not tested.
 
 This foundation deliberately has no external VPC routing, NAT, load balancer, compute or EKS infrastructure. Those require separate design and cost approval. S3, ECR and CloudFront are AWS services, not placed inside the VPC by this module.
+
+## Optional managed Valkey and Kafka designs
+
+`enable_managed_valkey` and `enable_managed_msk` both default to `false`. The Valkey module models a two-node encrypted cache with multi-AZ failover, TLS required, an IAM-authenticated user restricted to checkout keys and a private app-tier security group. The managed Kafka module models two private MSK brokers with TLS, IAM client authentication, public access disabled and app-tier-only TCP 9098 ingress. At-rest MSK encryption uses the service-managed KMS default. No credentials are embedded; workload IAM permissions and token refresh are separate implementation steps.
+
+Verified 29 November 2026: all ten mocked Terraform plan tests passed, including independent default-off, cache encryption/authentication and stream network/authentication checks. The provider marks the Valkey authentication controls output sensitive. Neither AWS service was contacted or deployed; engine/instance availability, actual TLS, failover, broker replication, quotas and pricing require a separately approved real plan. See [ElastiCache IAM authentication](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/auth-iam.html) and [MSK Terraform resource](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/msk_cluster).
