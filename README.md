@@ -31,4 +31,10 @@ The `enable_frontend_cdn` variable defaults to `false`. When explicitly enabled,
 
 Verified 29 November 2026: all five Terraform mock tests passed, including the three original foundation checks, CDN disabled-by-default and private signed origin/HTTPS/cache constraints. No real AWS plan, deployment, upload or CDN response was tested. CloudFront is billable if enabled and applied; obtain separate approval before deployment.
 
-This foundation deliberately has no external VPC routing, NAT, load balancer, compute, EKS, managed database or secret infrastructure. Those require separate design and cost approval. S3, ECR and CloudFront are AWS services, not placed inside the VPC by this module.
+## Optional managed MySQL design
+
+The `enable_managed_database` variable defaults to `false`. When enabled, the separate module models an RDS MySQL 8.4 multi-AZ database in the two data-tier subnets, encrypted gp3 storage, AWS-managed master credentials, required secure transport, app-tier-only TCP ingress, seven-day backups, deletion protection and a final snapshot. It does not expose credentials or make the database public. Multi-AZ compute, storage, Secrets Manager and snapshots can be billable if applied; no apply is included.
+
+Verified 29 November 2026: Terraform formatting, validation and all seven mocked plan tests passed, including the five existing tests and new default-off/private database checks. AWS service availability, actual RDS connectivity, TLS sessions, failover and regional instance support were not tested.
+
+This foundation deliberately has no external VPC routing, NAT, load balancer, compute or EKS infrastructure. Those require separate design and cost approval. S3, ECR and CloudFront are AWS services, not placed inside the VPC by this module.
