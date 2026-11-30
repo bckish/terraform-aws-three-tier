@@ -110,6 +110,69 @@ output "managed_valkey_controls" {
 }
 output "managed_msk_controls" { value = var.enable_managed_msk ? module.managed_msk[0].controls : null }
 
+variable "enable_private_compute" {
+  type    = bool
+  default = false
+}
+
+variable "compute_ami_id" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.compute_ami_id == null ? true : can(regex("^ami-[0-9a-f]{17}$", var.compute_ami_id))
+    error_message = "Supply an approved regional AMI ID when enabling private compute."
+  }
+}
+
+variable "compute_certificate_arn" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.compute_certificate_arn == null ? true : can(regex("^arn:aws:acm:[a-z0-9-]+:[0-9]{12}:certificate/[0-9a-f-]{36}$", var.compute_certificate_arn))
+    error_message = "Supply an approved ACM certificate ARN when enabling private compute."
+  }
+}
+
+module "private_compute" {
+  count           = var.enable_private_compute ? 1 : 0
+  source          = "./modules/private-compute"
+  name            = "${var.project}-${var.environment}"
+  environment     = var.environment
+  vpc_id          = module.foundation.vpc_id
+  vpc_cidr        = var.vpc_cidr
+  web_subnet_ids  = module.foundation.web_subnet_ids
+  app_subnet_ids  = module.foundation.app_subnet_ids
+  ami_id          = var.compute_ami_id
+  certificate_arn = var.compute_certificate_arn
+}
+
+variable "enable_managed_efs" {
+  type    = bool
+  default = false
+}
+
+variable "efs_client_role_arn" {
+  type    = string
+  default = null
+  validation {
+    condition     = var.efs_client_role_arn == null ? true : can(regex("^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$", var.efs_client_role_arn))
+    error_message = "Supply an approved IAM role ARN when enabling EFS."
+  }
+}
+
+module "managed_efs" {
+  count            = var.enable_managed_efs ? 1 : 0
+  source           = "./modules/managed-efs"
+  name             = "${var.project}-${var.environment}"
+  vpc_id           = module.foundation.vpc_id
+  data_subnet_ids  = module.foundation.data_subnet_ids
+  app_subnet_cidrs = module.foundation.app_subnet_cidrs
+  client_role_arn  = var.efs_client_role_arn
+}
+
+output "private_compute_controls" { value = var.enable_private_compute ? module.private_compute[0].controls : null }
+output "managed_efs_controls" { value = var.enable_managed_efs ? module.managed_efs[0].controls : null }
+
 output "subnets" { value = module.foundation.subnets }
 output "storage_public_access_blocked" { value = module.foundation.storage_public_access_blocked }
 output "registry_tag_mutability" { value = module.foundation.registry_tag_mutability }

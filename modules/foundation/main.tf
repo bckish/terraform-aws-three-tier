@@ -70,3 +70,5 @@ output "tags" { value = local.tags }
 output "vpc_id" { value = aws_vpc.this.id }
 output "data_subnet_ids" { value = [for name, subnet in aws_subnet.tier : subnet.id if local.subnets[name].tier == "data"] }
 output "app_subnet_cidrs" { value = [for name, subnet in aws_subnet.tier : subnet.cidr_block if local.subnets[name].tier == "app"] }
+output "app_subnet_ids" { value = [for name, subnet in aws_subnet.tier : subnet.id if local.subnets[name].tier == "app"] }
+output "web_subnet_ids" { value = [for name, subnet in aws_subnet.tier : subnet.id if local.subnets[name].tier == "web"] }
