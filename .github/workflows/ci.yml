@@ -14,3 +14,4 @@ jobs:
       - run: terraform init -backend=false -input=false
       - run: terraform validate
       - run: terraform test
+      - run: bash shared-storage/verify.sh
