@@ -52,3 +52,11 @@ Verified 29 November 2026: all ten mocked Terraform plan tests passed, including
 `enable_managed_efs` defaults to false and requires an approved workload IAM role ARN. The module models encrypted EFS with two private mount targets, app-tier-only NFS port 2049 ingress, access point `/checkout` using UID/GID 10001 and a file-system policy denying non-TLS access. The scoped role may mount/write through that access point; workload IAM identity policy and a TLS/IAM mount client are required separately.
 
 Verified 30 November 2026: all fourteen mocked Terraform tests passed, including the prior ten, default-off checks, private QA/prod compute capacity, HTTPS/IMDSv2/disk controls and encrypted EFS mount/access-point constraints. Fictional AMI, certificate and role inputs in tests are not deployable references. No AWS plan, actual load balancer, instance, file-system mount, failover or service billing was tested. An actual apply could incur charges and is outside this lab.
+
+### Local shared-storage permissions substitute
+
+```bash
+bash shared-storage/verify.sh
+```
+
+An isolated Compose project creates a named volume with POSIX owner UID/GID 10001 and directory mode `0750`. One non-root container writes a synthetic file, another read-only container with the same UID verifies its SHA-256, and an unrelated UID is denied. Verified 30 November 2026: all three access and content checks passed; temporary containers and the named volume were removed. This is a same-machine Docker volume demonstration, not an actual EFS/NFS mount, network filesystem, Kubernetes RWX storage or IAM/TLS verification.
