@@ -76,6 +76,23 @@ module "managed_database" {
 
 output "managed_database_controls" { value = var.enable_managed_database ? module.managed_database[0].controls : null }
 
+variable "enable_ml_metadata" {
+  description = "Explicit opt-in for a dedicated PostgreSQL metadata database; never enabled by default."
+  type        = bool
+  default     = false
+}
+
+module "ml_metadata" {
+  count            = var.enable_ml_metadata ? 1 : 0
+  source           = "./modules/ml-metadata"
+  name             = "${var.project}-${var.environment}"
+  vpc_id           = module.foundation.vpc_id
+  data_subnet_ids  = module.foundation.data_subnet_ids
+  app_subnet_cidrs = module.foundation.app_subnet_cidrs
+}
+
+output "ml_metadata_controls" { value = var.enable_ml_metadata ? module.ml_metadata[0].controls : null }
+
 variable "enable_managed_valkey" {
   type    = bool
   default = false
