@@ -106,3 +106,62 @@ run "private_managed_msk" {
     error_message = "Only application tier IAM/TLS port access is permitted."
   }
 }
+
+run "compute_and_efs_default_off" {
+  command = plan
+  assert {
+    condition     = output.private_compute_controls == null && output.managed_efs_controls == null
+    error_message = "Private compute and EFS must be opt-in."
+  }
+}
+
+run "private_qa_compute" {
+  command = plan
+  variables {
+    enable_private_compute  = true
+    compute_ami_id          = "ami-00000000000000001"
+    compute_certificate_arn = "arn:aws:acm:eu-central-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+  }
+  assert {
+    condition     = output.private_compute_controls.internal && output.private_compute_controls.protocol == "HTTPS" && output.private_compute_controls.port == 443 && output.private_compute_controls.client_cidr == "10.42.0.0/16"
+    error_message = "Require private HTTPS access scoped to the VPC."
+  }
+  assert {
+    condition     = output.private_compute_controls.imds == "required" && output.private_compute_controls.public_ip == "false" && output.private_compute_controls.encrypted && output.private_compute_controls.app_port == 8080 && output.private_compute_controls.health_path == "/healthz"
+    error_message = "Require IMDSv2, encrypted private instances and app health check."
+  }
+  assert {
+    condition     = output.private_compute_controls.minimum == 1 && output.private_compute_controls.desired == 1 && output.private_compute_controls.maximum == 2
+    error_message = "QA capacity must be bounded."
+  }
+}
+
+run "private_prod_compute" {
+  command = plan
+  variables {
+    environment             = "prod"
+    enable_private_compute  = true
+    compute_ami_id          = "ami-00000000000000001"
+    compute_certificate_arn = "arn:aws:acm:eu-central-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+  }
+  assert {
+    condition     = output.private_compute_controls.minimum == 2 && output.private_compute_controls.desired == 2 && output.private_compute_controls.maximum == 3 && output.tags.Environment == "prod"
+    error_message = "Production baseline must span two instances and remain bounded."
+  }
+}
+
+run "private_efs" {
+  command = plan
+  variables {
+    enable_managed_efs  = true
+    efs_client_role_arn = "arn:aws:iam::123456789012:role/synthetic-lab-role"
+  }
+  assert {
+    condition     = output.managed_efs_controls.encrypted && output.managed_efs_controls.mount_targets == 2 && output.managed_efs_controls.uid == 10001 && output.managed_efs_controls.path == "/checkout" && output.managed_efs_controls.permissions == "0750"
+    error_message = "Require encrypted multi-AZ storage and scoped access point."
+  }
+  assert {
+    condition     = toset(output.managed_efs_controls.ingress_cidrs) == toset([for name, subnet in output.subnets : subnet.cidr if startswith(name, "app-")]) && output.managed_efs_controls.ingress_ports[0] == 2049
+    error_message = "NFS ingress must be scoped to the private application tier."
+  }
+}
